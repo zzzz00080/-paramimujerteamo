@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#e6cfb4" />
+  <title>Para Raika — Campo de Girasoles</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #e6cfb4;
+      font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+      color: #fffaf0;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Act 0: Frameless atmospheric start overlay */
+    .start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: max(12vh, 84px);
+      background: linear-gradient(180deg, rgba(143, 163, 176, 0.24) 0%, rgba(238, 215, 185, 0.06) 55%, rgba(0, 0, 0, 0) 100%);
+      cursor: pointer;
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+
+    .start-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .start-dedication {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(1.35rem, 4.4vw, 2.2rem);
+      letter-spacing: 0.06em;
+      color: #fffaf0;
+      text-shadow: 0 2px 18px rgba(84, 56, 28, 0.42), 0 0 36px rgba(255, 224, 150, 0.4);
+      margin-bottom: 18px;
+      animation: floatSoft 3.8s ease-in-out infinite;
+    }
+
+    .start-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 248, 228, 0.65);
+      background: rgba(68, 52, 30, 0.24);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fffaf0;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1.05rem, 3.2vw, 1.3rem);
+      letter-spacing: 0.08em;
+      box-shadow: 0 8px 30px rgba(72, 48, 20, 0.16);
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .start-pill:hover {
+      background: rgba(78, 58, 30, 0.38);
+      transform: scale(1.04);
+    }
+
+    .start-pill svg {
+      width: 18px;
+      height: 18px;
+      stroke: #ffe588;
+      fill: none;
+      stroke-width: 1.6;
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    /* Act 2-3: Poetic sky typography */
+    .sky-poem {
+      position: fixed;
+      top: max(11vh, 62px);
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      width: min(92vw, 760px);
+      text-align: center;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.4s ease, transform 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sky-poem.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .sky-poem h1 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(2.05rem, 6.2vw, 3.6rem);
+      line-height: 1.12;
+      color: #fffbf2;
+      text-shadow: 0 2px 22px rgba(72, 48, 22, 0.34), 0 0 38px rgba(255, 222, 148, 0.32);
+      margin-bottom: 10px;
+    }
+
+    .sky-poem p {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.1rem, 3.4vw, 1.55rem);
+      line-height: 1.35;
+      color: rgba(255, 248, 232, 0.94);
+      text-shadow: 0 2px 16px rgba(68, 44, 20, 0.32);
+    }
+
+    /* Act 4: Golden-hour finale reveal */
+    .finale-overlay {
+      position: fixed;
+      top: max(15vh, 88px);
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      width: min(94vw, 900px);
+      text-align: center;
+      z-index: 18;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 2.0s ease, transform 2.2s cubic-bezier(0.19, 1, 0.22, 1);
+    }
+
+    .finale-overlay.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .finale-title {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-weight: 600;
+      font-size: clamp(2.65rem, 9.5vw, 6.1rem);
+      line-height: 1.05;
+      letter-spacing: 0.14em;
+      color: #fffaf0;
+      text-shadow:
+        0 3px 26px rgba(102, 58, 12, 0.42),
+        0 0 42px rgba(255, 204, 92, 0.55),
+        0 0 78px rgba(255, 178, 64, 0.28);
+      transition: letter-spacing 2.6s cubic-bezier(0.19, 1, 0.22, 1);
+    }
+
+    .finale-overlay.visible .finale-title {
+      letter-spacing: 0.08em;
+    }
+
+    .finale-divider {
+      width: 0;
+      height: 1px;
+      margin: 14px auto 0;
+      background: linear-gradient(90deg, rgba(255, 245, 210, 0), rgba(255, 240, 190, 0.92), rgba(255, 245, 210, 0));
+      box-shadow: 0 0 12px rgba(255, 215, 110, 0.5);
+      transition: width 2.2s ease 0.45s;
+    }
+
+    .finale-overlay.visible .finale-divider {
+      width: min(240px, 56vw);
+    }
+
+    /* Sleek translucent code window dock */
+    .code-dock {
+      position: fixed;
+      left: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(125%);
+      width: min(94vw, 640px);
+      border-radius: 14px;
+      border: 1px solid rgba(255, 232, 184, 0.22);
+      background: rgba(14, 15, 18, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 12px 34px rgba(18, 12, 6, 0.34);
+      z-index: 20;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.65s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .code-dock.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      color: rgba(235, 224, 200, 0.66);
+    }
+
+    .code-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .code-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .code-dots span:nth-child(1) { background: rgba(238, 146, 114, 0.78); }
+    .code-dots span:nth-child(2) { background: rgba(244, 204, 102, 0.78); }
+    .code-dots span:nth-child(3) { background: rgba(154, 206, 128, 0.78); }
+
+    .code-body {
+      padding: 10px 14px 12px;
+      font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+      font-size: clamp(9.5px, 2.35vw, 11.8px);
+      line-height: 1.5;
+      color: #e8e2d5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 92px;
+      max-height: 28vh;
+      overflow: hidden;
+    }
+
+    .tok-cm { color: #8c9684; font-style: italic; }
+    .tok-kw { color: #e8b07a; }
+    .tok-fn { color: #f6d379; }
+    .tok-num { color: #d8a6ff; }
+    .tok-str { color: #a8d594; }
+
+    .cursor {
+      display: inline-block;
+      width: 6px;
+      height: 1.05em;
+      background: #f6d379;
+      vertical-align: -2px;
+      margin-left: 1px;
+      animation: blink 0.9s steps(2, start) infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Ultra-discreet minimal HUD corner controls */
+    .hud {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      display: flex;
+      gap: 8px;
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    .hud.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 246, 224, 0.35);
+      background: rgba(38, 28, 16, 0.28);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #fffaf0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.55;
+      transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+    }
+
+    .hud-btn:hover {
+      opacity: 1;
+      background: rgba(48, 34, 18, 0.48);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.92);
+    }
+
+    .hud-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Act 0: Live-preview start overlay -->
+  <div class="start-overlay" id="startOverlay" role="button" tabindex="0" aria-label="Toca para empezar">
+    <div class="start-dedication">para Raika</div>
+    <div class="start-pill">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="3.5"></circle>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"></path>
+      </svg>
+      <span>toca para empezar</span>
+      <span aria-hidden="true">♫</span>
+    </div>
+  </div>
+
+  <!-- Act 2 & 3: Poetic sky header -->
+  <div class="sky-poem" id="skyPoem">
+    <h1 id="poemTitle">a ella le encantan los girasoles...</h1>
+    <p id="poemSubtitle">así que le programé un campo que nunca se marchita</p>
+  </div>
+
+  <!-- Act 4: Golden-hour finale reveal -->
+  <div class="finale-overlay" id="finaleOverlay">
+    <div class="finale-title" id="finaleTitle">TE AMO RAIKA</div>
+    <div class="finale-divider"></div>
+  </div>
+
+  <!-- Sleek translucent code dock -->
+  <div class="code-dock" id="codeDock">
+    <div class="code-header">
+      <div class="code-dots"><span></span><span></span><span></span></div>
+      <span>girasoles-raika - three.js</span>
+    </div>
+    <div class="code-body" id="codeBody"></div>
+  </div>
+
+  <!-- Minimal corner controls -->
+  <div class="hud" id="hud">
+    <button class="hud-btn" id="replayBtn" type="button" title="Repetir" aria-label="Repetir animación">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+        <path d="M3 3v5h5"></path>
+      </svg>
+    </button>
+    <button class="hud-btn" id="codeToggleBtn" type="button" title="Mostrar/ocultar código" aria-label="Mostrar u ocultar código">&lt;/&gt;</button>
+    <button class="hud-btn" id="muteBtn" type="button" title="Audio" aria-label="Silenciar o activar audio">
+      <span id="audioIcon">♫</span>
+    </button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIG — Personaliza textos, audio y parámetros aquí
+    // =========================================================================
+    const CONFIG = {
+      audioSrc: "musica.mp3",
+      musicVolume: 0.75,
+      topTitle: "a ella le encantan los girasoles...",
+      topSubtitle: "así que le programé un campo que nunca se marchita",
+      finalTitle: "TE AMO RAIKA",
+      grassCount: 40000,
+      heroSunflowerCount: 240,
+      distantSunflowerCount: 2800,
+      pollenCount: 450,
+      act1End: 4.2,
+      act2End: 11.2,
+      act3End: 17.0
+    };
+
+    document.getElementById("poemTitle").textContent = CONFIG.topTitle;
+    document.getElementById("poemSubtitle").textContent = CONFIG.topSubtitle;
+    document.getElementById("finaleTitle").textContent = CONFIG.finalTitle;
+
+    // =========================================================================
+    // CODE SNIPPETS FOR ACT 1 & ACT 2
+    // =========================================================================
+    const CODE_ACT_1 = [
+      "// 40,000 briznas de hierba, nacidas en matas",
+      "for (const tuft of tufts(40000)) {",
+      "  blade.height = tuft.h + rand(0.55, 1.15);",
+      "  blade.lean   = rand(0.15, 0.9); // se curvan",
+      "  blade.colour = pick(fresh, yellowGreen, straw);",
+      "}",
+      "// orbita el ramo de girasoles",
+      "camera.position.copy(bouquet).add(orbitPos);"
+    ].join("\n");
+
+    const CODE_ACT_2 = [
+      "// espiral desde el cielo hacia su campo",
+      "const k = 1 - ease(t / 6.2);",
+      "const angle = 1.35 * k * k;",
+      "const back = fwd.clone().multiplyScalar(-30 * k)",
+      "  .applyAxisAngle(UP, angle);",
+      "camera.position.copy(walk).add(back).setY(eyeY + 19 * k);",
+      "camera.lookAt(aimFarAhead, sunflowers);"
+    ].join("\n");
+
+    function highlightCode(text) {
+      const escaped = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      return escaped
+        .replace(/(\/\/[^\n]*)/g, '<span class="tok-cm">$1</span>')
+        .replace(/\b(const|let|for|of|new|return)\b/g, '<span class="tok-kw">$1</span>')
+        .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>')
+        .replace(/\b(tufts|rand|pick|ease|clone|multiplyScalar|applyAxisAngle|copy|add|setY|lookAt)\b/g, '<span class="tok-fn">$1</span>');
+    }
+
+    // =========================================================================
+    // DETERMINISTIC RANDOM & TERRAIN HEIGHT
+    // =========================================================================
+    let seed = 20261224;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    function randRange(min, max) {
+      return min + (max - min) * rand();
+    }
+    function clamp(v, lo = 0, hi = 1) {
+      return Math.max(lo, Math.min(hi, v));
+    }
+    function easeInOutCubic(t) {
+      t = clamp(t);
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+    function easeOutCubic(t) {
+      t = clamp(t);
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function getGroundHeight(x, z) {
+      const hill1 = Math.sin(x * 0.048) * Math.cos(z * 0.042) * 1.65;
+      const hill2 = Math.sin(x * 0.11 + 1.2) * Math.sin(z * 0.09 - 0.7) * 0.45;
+      const bowl = Math.min(1.0, (x * x + z * z) * 0.00018) * 1.4;
+      // Keep central bouquet area gently flat and raised slightly
+      const distSq = x * x + (z + 2) * (z + 2);
+      const flatten = Math.exp(-distSq * 0.025);
+      return (hill1 + hill2 + bowl) * (1 - flatten * 0.72);
+    }
+
+    // =========================================================================
+    // PROCEDURAL HIGH-RES CANVAS TEXTURES (100% self-contained)
+    // =========================================================================
+    function createSeedCenterTexture() {
+      const size = 512;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      const cx = size / 2;
+      const cy = size / 2;
+
+      // Base warm espresso disc
+      const bg = ctx.createRadialGradient(cx, cy, 8, cx, cy, size * 0.5);
+      bg.addColorStop(0.0, "#4e3412");
+      bg.addColorStop(0.22, "#2f1b09");
+      bg.addColorStop(0.72, "#201107");
+      bg.addColorStop(0.88, "#5a3617");
+      bg.addColorStop(1.0, "#d99219");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      // Authentic golden-angle (137.508 deg) Fibonacci phyllotaxis spiral
+      const goldenAngle = 2.399963229728653;
+      const count = 900;
+      for (let i = 0; i < count; i++) {
+        const f = i / count;
+        const r = Math.sqrt(f) * (size * 0.465);
+        const theta = i * goldenAngle;
+        const x = cx + Math.cos(theta) * r;
+        const y = cy + Math.sin(theta) * r;
+
+        let color;
+        let dotR;
+        if (f < 0.09) {
+          color = i % 2 === 0 ? "#8a6d28" : "#5e4618";
+          dotR = 4.2 + f * 12;
+        } else if (f < 0.78) {
+          color = (i % 3 === 0) ? "#201107" : (i % 3 === 1 ? "#3a210f" : "#5a3617");
+          dotR = 5.4 + f * 2.8;
+        } else {
+          // Amber-gold pollen floret halo
+          color = (i % 2 === 0) ? "#d99219" : "#f4c02e";
+          dotR = 6.2 + (f - 0.78) * 9;
+        }
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, dotR, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (f >= 0.12 && f < 0.76 && i % 2 === 0) {
+          ctx.fillStyle = "rgba(218, 170, 92, 0.22)";
+          ctx.beginPath();
+          ctx.arc(x - dotR * 0.25, y - dotR * 0.25, dotR * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createPetalTexture() {
+      const w = 256;
+      const h = 512;
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Soft tapered sunflower petal mask
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, h * 0.03);
+      ctx.bezierCurveTo(w * 0.88, h * 0.28, w * 0.94, h * 0.76, w * 0.66, h * 0.99);
+      ctx.lineTo(w * 0.34, h * 0.99);
+      ctx.bezierCurveTo(w * 0.06, h * 0.76, w * 0.12, h * 0.28, w * 0.5, h * 0.03);
+      ctx.closePath();
+      ctx.clip();
+
+      const grad = ctx.createLinearGradient(0, h, 0, 0);
+      grad.addColorStop(0.0, "#c96f08");
+      grad.addColorStop(0.28, "#e89f12");
+      grad.addColorStop(0.65, "#f4be1c");
+      grad.addColorStop(1.0, "#ffe066");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Delicate vertical striations
+      for (let i = 0; i < 24; i++) {
+        const px = (i / 23) * w;
+        ctx.strokeStyle = i % 2 === 0 ? "rgba(182, 102, 8, 0.16)" : "rgba(255, 240, 165, 0.22)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5 + (px - w * 0.5) * 0.35, h);
+        ctx.quadraticCurveTo(px, h * 0.52, w * 0.5 + (px - w * 0.5) * 0.18, h * 0.04);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createDistantHeadTexture() {
+      const size = 512;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      const cx = size / 2;
+      const cy = size / 2;
+      ctx.clearRect(0, 0, size, size);
+
+      function drawRing(count, rIn, rOut, width, colorA, colorB, offset) {
+        for (let i = 0; i < count; i++) {
+          const ang = (i / count) * Math.PI * 2 + offset;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(ang);
+          const g = ctx.createLinearGradient(0, -rIn, 0, -rOut);
+          g.addColorStop(0, colorA);
+          g.addColorStop(0.55, colorB);
+          g.addColorStop(1, "#ffe066");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(0, -rOut);
+          ctx.quadraticCurveTo(width, -(rIn + rOut) * 0.54, width * 0.42, -rIn);
+          ctx.lineTo(-width * 0.42, -rIn);
+          ctx.quadraticCurveTo(-width, -(rIn + rOut) * 0.54, 0, -rOut);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Lush double-layered radial sunflower crown (32 overlapping ray petals)
+      drawRing(18, size * 0.16, size * 0.49, 26, "#cf7409", "#f4be1c", 0.0);
+      drawRing(14, size * 0.15, size * 0.45, 24, "#e08c10", "#ffcf38", 0.22);
+
+      // Detailed dark Fibonacci center + pollen halo
+      const seedBg = ctx.createRadialGradient(cx, cy, 4, cx, cy, size * 0.22);
+      seedBg.addColorStop(0.0, "#4f3414");
+      seedBg.addColorStop(0.68, "#221207");
+      seedBg.addColorStop(0.88, "#d99219");
+      seedBg.addColorStop(1.0, "#f4c02e");
+      ctx.fillStyle = seedBg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, size * 0.205, 0, Math.PI * 2);
+      ctx.fill();
+
+      const golden = 2.399963229728653;
+      for (let i = 0; i < 190; i++) {
+        const f = i / 190;
+        const r = Math.sqrt(f) * size * 0.18;
+        const a = i * golden;
+        ctx.fillStyle = f > 0.78 ? "#f4c02e" : (i % 2 === 0 ? "#2a1609" : "#4d2d12");
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createLeafTexture() {
+      const size = 256;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, size, size);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(size * 0.5, size * 0.04);
+      ctx.bezierCurveTo(size * 0.96, size * 0.36, size * 0.98, size * 0.86, size * 0.5, size * 0.96);
+      ctx.bezierCurveTo(size * 0.02, size * 0.86, size * 0.04, size * 0.36, size * 0.5, size * 0.04);
+      ctx.closePath();
+      ctx.clip();
+
+      const g = ctx.createLinearGradient(0, size, 0, 0);
+      g.addColorStop(0.0, "#385224");
+      g.addColorStop(0.55, "#567536");
+      g.addColorStop(1.0, "#759648");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+
+      // Central vein + side veins
+      ctx.strokeStyle = "rgba(182, 208, 124, 0.5)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(size * 0.5, size * 0.96);
+      ctx.lineTo(size * 0.5, size * 0.08);
+      ctx.stroke();
+
+      ctx.lineWidth = 2;
+      for (let i = 1; i <= 4; i++) {
+        const y = size * (0.86 - i * 0.16);
+        ctx.beginPath();
+        ctx.moveTo(size * 0.5, y);
+        ctx.quadraticCurveTo(size * 0.7, y - 10, size * 0.82, y - 28);
+        ctx.moveTo(size * 0.5, y);
+        ctx.quadraticCurveTo(size * 0.3, y - 10, size * 0.18, y - 28);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createPollenSpriteTexture() {
+      const size = 64;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2);
+      g.addColorStop(0.0, "rgba(255, 248, 210, 0.98)");
+      g.addColorStop(0.35, "rgba(255, 224, 132, 0.55)");
+      g.addColorStop(1.0, "rgba(255, 210, 100, 0.0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // =========================================================================
+    // AUDIO CONTROLLER (Gentle fade-in, silent fallback)
+    // =========================================================================
+    const audioEl = new Audio();
+    audioEl.loop = true;
+    audioEl.preload = "auto";
+    let audioMuted = false;
+    let audioAvailable = Boolean(CONFIG.audioSrc);
+    let audioFadeTimer = null;
+
+    if (audioAvailable) {
+      audioEl.src = CONFIG.audioSrc;
+      audioEl.addEventListener("error", () => {
+        audioAvailable = false;
+        document.getElementById("audioIcon").textContent = "✕";
+      });
+    }
+
+    function startAudio() {
+      if (!audioAvailable) return;
+      try {
+        audioEl.currentTime = 0;
+        audioEl.volume = 0;
+        audioEl.muted = audioMuted;
+        const p = audioEl.play();
+        if (p && p.catch) p.catch(() => {});
+        clearInterval(audioFadeTimer);
+        let v = 0;
+        audioFadeTimer = setInterval(() => {
+          v += 0.03;
+          if (v >= CONFIG.musicVolume) {
+            v = CONFIG.musicVolume;
+            clearInterval(audioFadeTimer);
+          }
+          try { audioEl.volume = v; } catch (_) {}
+        }, 60);
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // THREE.JS SCENE SETUP
+    // =========================================================================
+    const container = document.getElementById("canvas-container");
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const fogColor = new THREE.Color("#e4d0b6");
+    scene.fog = new THREE.FogExp2(fogColor.getHex(), 0.0155);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 240);
+
+    // Lighting for hero meshes
+    const hemiLight = new THREE.HemisphereLight(0xfff1d6, 0x4b5c2c, 0.95);
+    scene.add(hemiLight);
+    const sunLight = new THREE.DirectionalLight(0xffe1a8, 1.35);
+    sunLight.position.set(18, 22, -32);
+    scene.add(sunLight);
+
+    // Shared textures
+    const seedTex = createSeedCenterTexture();
+    const petalTex = createPetalTexture();
+    const distantHeadTex = createDistantHeadTexture();
+    const leafTex = createLeafTexture();
+    const pollenTex = createPollenSpriteTexture();
+
+    // =========================================================================
+    // 1. PAINTERLY SKY DOME SHADER
+    // =========================================================================
+    const skyUniforms = {
+      uZenith: { value: new THREE.Color("#8fa3b0") },
+      uMid: { value: new THREE.Color("#dfc8b2") },
+      uHorizon: { value: new THREE.Color("#eed7b9") },
+      uSunDir: { value: new THREE.Vector3(0.18, 0.22, -0.96).normalize() },
+      uWarmth: { value: 0.0 }
+    };
+
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: skyUniforms,
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uZenith;
+        uniform vec3 uMid;
+        uniform vec3 uHorizon;
+        uniform vec3 uSunDir;
+        uniform float uWarmth;
+        varying vec3 vWorldPos;
+        void main() {
+          vec3 d = normalize(vWorldPos);
+          float h = clamp(d.y, 0.0, 1.0);
+          vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.36, h));
+          col = mix(col, uZenith, smoothstep(0.32, 0.92, h));
+          // Soft dreamy glowing sun halo tucked near the far horizon
+          float sunDot = max(dot(d, uSunDir), 0.0);
+          float halo = pow(sunDot, 12.0) * (0.28 + 0.14 * uWarmth);
+          float core = pow(sunDot, 180.0) * 0.52;
+          col += vec3(1.0, 0.91, 0.72) * (halo + core);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(170, 32, 20), skyMat));
+
+    // =========================================================================
+    // 2. ROLLING MEADOW HILLS TERRAIN
+    // =========================================================================
+    const terrainGeo = new THREE.PlaneGeometry(190, 190, 96, 96);
+    terrainGeo.rotateX(-Math.PI / 2);
+    const tPos = terrainGeo.attributes.position;
+    const tColors = new Float32Array(tPos.count * 3);
+    const cSoilA = new THREE.Color("#485b2c");
+    const cSoilB = new THREE.Color("#5f7236");
+    const cStraw = new THREE.Color("#7f8240");
+    for (let i = 0; i < tPos.count; i++) {
+      const x = tPos.getX(i);
+      const z = tPos.getZ(i);
+      const y = getGroundHeight(x, z);
+      tPos.setY(i, y);
+      const n = 0.5 + 0.5 * Math.sin(x * 0.12 + z * 0.09);
+      const col = cSoilA.clone().lerp(cSoilB, n);
+      if (Math.sin(x * 0.25 - z * 0.2) > 0.65) col.lerp(cStraw, 0.32);
+      tColors[i * 3] = col.r;
+      tColors[i * 3 + 1] = col.g;
+      tColors[i * 3 + 2] = col.b;
+    }
+    terrainGeo.setAttribute("color", new THREE.BufferAttribute(tColors, 3));
+    terrainGeo.computeVertexNormals();
+    const terrainMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    scene.add(new THREE.Mesh(terrainGeo, terrainMat));
+
+    // =========================================================================
+    // 3. LUSH MEADOW GRASS (~40,000 GPU-ANIMATED CURVED BLADES)
+    // =========================================================================
+    function createGrassGeometry() {
+      const segs = 5;
+      const g = new THREE.BufferGeometry();
+      const verts = [];
+      const uvs = [];
+      const indices = [];
+      const halfW = 0.042;
+      for (let i = 0; i <= segs; i++) {
+        const v = i / segs;
+        const w = halfW * (1 - v * 0.88);
+        const y = v;
+        const curveZ = v * v * 0.24;
+        verts.push(-w, y, curveZ, w, y, curveZ);
+        uvs.push(0, v, 1, v);
+        if (i < segs) {
+          const a = i * 2;
+          indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        }
+      }
+      g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      return g;
+    }
+
+    const grassUniforms = {
+      uTime: { value: 0 },
+      uFogColor: { value: fogColor.clone() },
+      uFogDensity: { value: 0.0155 }
+    };
+
+    const grassMat = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      uniforms: grassUniforms,
+      vertexShader: `
+        attribute float aPhase;
+        attribute float aTipMix;
+        uniform float uTime;
+        varying float vH;
+        varying float vTipMix;
+        varying float vFogDepth;
+        void main() {
+          vH = uv.y;
+          vTipMix = aTipMix;
+          vec3 root = instanceMatrix[3].xyz;
+          vec4 wp = instanceMatrix * vec4(position, 1.0);
+          float sway = sin(uTime * 1.45 + root.x * 0.24 + root.z * 0.18 + aPhase) * 0.22;
+          float gust = sin(uTime * 0.72 + root.x * 0.08 - root.z * 0.12) * 0.14;
+          float h2 = vH * vH;
+          wp.x += (sway + gust) * h2;
+          wp.z += (sway * 0.65) * h2;
+          vec4 mv = viewMatrix * wp;
+          vFogDepth = -mv.z;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uFogColor;
+        uniform float uFogDensity;
+        varying float vH;
+        varying float vTipMix;
+        varying float vFogDepth;
+        void main() {
+          vec3 baseCol = vec3(0.165, 0.227, 0.094);    // #2a3a18
+          vec3 midCol  = vec3(0.416, 0.533, 0.224);    // #6a8839
+          vec3 fresh   = vec3(0.557, 0.627, 0.267);    // #8ea044
+          vec3 straw   = vec3(0.788, 0.722, 0.424);    // #c9b86c
+          vec3 tipCol  = mix(fresh, straw, vTipMix);
+          vec3 col = mix(baseCol, midCol, smoothstep(0.0, 0.52, vH));
+          col = mix(col, tipCol, smoothstep(0.42, 1.0, vH));
+          float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
+          col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+
+    const grassMesh = new THREE.InstancedMesh(createGrassGeometry(), grassMat, CONFIG.grassCount);
+    const grassPhase = new Float32Array(CONFIG.grassCount);
+    const grassTip = new Float32Array(CONFIG.grassCount);
+    const dummy = new THREE.Object3D();
+
+    for (let i = 0; i < CONFIG.grassCount; i++) {
+      // Cluster thicker near the bouquet and walk path, spreading naturally outward
+      let r, ang;
+      if (i < CONFIG.grassCount * 0.34) {
+        r = rand() * 9.5;
+      } else if (i < CONFIG.grassCount * 0.72) {
+        r = 6 + rand() * 24;
+      } else {
+        r = 22 + rand() * 44;
+      }
+      ang = rand() * Math.PI * 2;
+      const x = Math.cos(ang) * r;
+      const z = Math.sin(ang) * r - 2.0;
+      const y = getGroundHeight(x, z) - 0.04;
+      const h = randRange(0.48, 1.18) * (r < 8 ? 1.15 : 1.0);
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(randRange(-0.18, 0.18), rand() * Math.PI * 2, randRange(-0.16, 0.16));
+      dummy.scale.set(randRange(0.75, 1.35), h, randRange(0.75, 1.35));
+      dummy.updateMatrix();
+      grassMesh.setMatrixAt(i, dummy.matrix);
+      grassPhase[i] = rand() * Math.PI * 2;
+      grassTip[i] = rand();
+    }
+    grassMesh.geometry.setAttribute("aPhase", new THREE.InstancedBufferAttribute(grassPhase, 1));
+    grassMesh.geometry.setAttribute("aTipMix", new THREE.InstancedBufferAttribute(grassTip, 1));
+    grassMesh.instanceMatrix.needsUpdate = true;
+    scene.add(grassMesh);
+
+    // =========================================================================
+    // 4. HERO & MIDGROUND DETAILED 3D SUNFLOWERS (240 plush layered flowers)
+    // =========================================================================
+    const heroCount = CONFIG.heroSunflowerCount;
+    const heroData = [];
+
+    for (let i = 0; i < heroCount; i++) {
+      let x, z, scale;
+      if (i < 28) {
+        // Overflowing wild central bouquet at (0, 0, -2)
+        const r = Math.sqrt(rand()) * 2.55;
+        const a = rand() * Math.PI * 2;
+        x = Math.cos(a) * r;
+        z = -2.0 + Math.sin(a) * r;
+        scale = randRange(0.92, 1.28);
+      } else {
+        // Organic drifts along camera path and meadow
+        const r = 3.2 + Math.pow(rand(), 0.72) * 28.0;
+        const a = rand() * Math.PI * 2;
+        x = Math.cos(a) * r;
+        z = -2.0 + Math.sin(a) * r;
+        scale = randRange(0.76, 1.22);
+      }
+      const y = getGroundHeight(x, z);
+      const height = randRange(1.35, 2.35) * scale;
+      // Gently face sky & sun / viewer
+      const yaw = randRange(-0.85, 0.85) + (i < 28 ? Math.atan2(x, z + 2) * 0.25 : 0);
+      const pitch = randRange(-0.28, 0.16);
+      const phase = rand() * Math.PI * 2;
+      const tintChoice = rand();
+      const tint = tintChoice < 0.45
+        ? new THREE.Color("#ffd02a")   // classic radiant gold
+        : tintChoice < 0.75
+          ? new THREE.Color("#f5a916") // warm marigold-gold
+          : tintChoice < 0.90
+            ? new THREE.Color("#ffe56e") // pale buttercup yellow
+            : new THREE.Color("#e88c0e"); // honey amber
+
+      heroData.push({ x, y, z, height, scale, yaw, pitch, phase, tint });
+    }
+
+    // 4a. Hero Stems (cylinders slightly curved in shader)
+    const stemGeo = new THREE.CylinderGeometry(0.032, 0.052, 1.0, 6, 4);
+    stemGeo.translate(0, 0.5, 0);
+    const stemMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: grassUniforms.uTime,
+        uFogColor: grassUniforms.uFogColor,
+        uFogDensity: grassUniforms.uFogDensity
+      },
+      vertexShader: `
+        attribute float aPhase;
+        attribute float aHeight;
+        uniform float uTime;
+        varying float vH;
+        varying float vFogDepth;
+        void main() {
+          vH = position.y;
+          vec3 root = instanceMatrix[3].xyz;
+          vec4 wp = instanceMatrix * vec4(position, 1.0);
+          float w = vH * vH;
+          float swayX = sin(uTime * 1.1 + root.x * 0.18 + root.z * 0.14 + aPhase) * 0.14 * aHeight;
+          float swayZ = cos(uTime * 0.95 + root.x * 0.15 + aPhase) * 0.09 * aHeight;
+          wp.x += swayX * w;
+          wp.z += swayZ * w;
+          vec4 mv = viewMatrix * wp;
+          vFogDepth = -mv.z;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uFogColor;
+        uniform float uFogDensity;
+        varying float vH;
+        varying float vFogDepth;
+        void main() {
+          vec3 col = mix(vec3(0.18, 0.28, 0.11), vec3(0.36, 0.51, 0.21), vH);
+          float f = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
+          gl_FragColor = vec4(mix(col, uFogColor, clamp(f, 0.0, 1.0)), 1.0);
+        }
+      `
+    });
+    const heroStems = new THREE.InstancedMesh(stemGeo, stemMat, heroCount);
+    const heroStemPhase = new Float32Array(heroCount);
+    const heroStemH = new Float32Array(heroCount);
+
+    // 4b. Broad curved heart-shaped leaves (2 per hero sunflower)
+    const leafGeo = new THREE.PlaneGeometry(0.42, 0.48, 2, 2);
+    leafGeo.translate(0, 0.24, 0);
+    const lp = leafGeo.attributes.position;
+    for (let i = 0; i < lp.count; i++) {
+      const ly = lp.getY(i);
+      lp.setZ(i, -ly * ly * 0.28);
+    }
+    leafGeo.computeVertexNormals();
+    const leafMat = new THREE.MeshLambertMaterial({
+      map: leafTex,
+      alphaTest: 0.4,
+      side: THREE.DoubleSide
+    });
+    const heroLeaves = new THREE.InstancedMesh(leafGeo, leafMat, heroCount * 2);
+
+    // 4c. Green sepal calyx behind each head
+    const calyxGeo = new THREE.ConeGeometry(0.36, 0.22, 10);
+    calyxGeo.rotateX(Math.PI / 2);
+    const calyxMat = new THREE.MeshLambertMaterial({ color: 0x3b5824 });
+    const heroCalyx = new THREE.InstancedMesh(calyxGeo, calyxMat, heroCount);
+
+    // 4d. Sculpted domed Fibonacci seed center disc
+    const discGeo = new THREE.SphereGeometry(0.28, 18, 14);
+    discGeo.scale(1.0, 1.0, 0.36);
+    const discMat = new THREE.MeshLambertMaterial({
+      map: seedTex,
+      emissive: 0x2a1402,
+      emissiveIntensity: 0.18
+    });
+    const heroDiscs = new THREE.InstancedMesh(discGeo, discMat, heroCount);
+
+    // 4e. Plush double-ring sculpted 3D sunflower petal crown (baked into ONE rich geometry!)
+    function createLayeredPetalCrownGeometry() {
+      const geometries = [];
+      const tmpPlane = new THREE.PlaneGeometry(0.18, 0.46, 2, 3);
+      function addPetal(angle, rBase, len, wid, tiltBack, zOff, arch) {
+        const g = tmpPlane.clone();
+        const pos = g.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          let x = pos.getX(i) * (wid / 0.18);
+          let y = (pos.getY(i) + 0.23) * (len / 0.46); // 0..len
+          let u = y / len;
+          let z = Math.sin(u * Math.PI * 0.85) * arch - (x * x) * 0.55;
+          pos.setXYZ(i, x, y, z);
+        }
+        g.rotateX(tiltBack);
+        g.translate(0, rBase, zOff);
+        g.rotateZ(angle);
+        geometries.push(g);
+      }
+
+      // Outer radiant ring (~22 petals)
+      for (let i = 0; i < 22; i++) {
+        const ang = (i / 22) * Math.PI * 2 + (rand() - 0.5) * 0.08;
+        addPetal(ang, 0.21, randRange(0.46, 0.56), randRange(0.15, 0.20), randRange(-0.22, -0.02), -0.03, randRange(0.03, 0.08));
+      }
+      // Inner slightly shorter golden-amber ring (~18 petals)
+      for (let i = 0; i < 18; i++) {
+        const ang = ((i + 0.5) / 18) * Math.PI * 2 + (rand() - 0.5) * 0.1;
+        addPetal(ang, 0.19, randRange(0.36, 0.44), randRange(0.14, 0.18), randRange(0.04, 0.26), 0.02, randRange(0.04, 0.09));
+      }
+
+      // Merge into single BufferGeometry
+      let totalVerts = 0, totalIdx = 0;
+      for (const g of geometries) {
+        totalVerts += g.attributes.position.count;
+        totalIdx += g.index.count;
+      }
+      const posArr = new Float32Array(totalVerts * 3);
+      const uvArr = new Float32Array(totalVerts * 2);
+      const idxArr = new Uint32Array(totalIdx);
+      let vOff = 0, iOff = 0;
+      for (const g of geometries) {
+        posArr.set(g.attributes.position.array, vOff * 3);
+        uvArr.set(g.attributes.uv.array, vOff * 2);
+        const gi = g.index.array;
+        for (let k = 0; k < gi.length; k++) idxArr[iOff + k] = gi[k] + vOff;
+        vOff += g.attributes.position.count;
+        iOff += gi.length;
+        g.dispose();
+      }
+      const merged = new THREE.BufferGeometry();
+      merged.setAttribute("position", new THREE.BufferAttribute(posArr, 3));
+      merged.setAttribute("uv", new THREE.BufferAttribute(uvArr, 2));
+      merged.setIndex(new THREE.BufferAttribute(idxArr, 1));
+      merged.computeVertexNormals();
+      return merged;
+    }
+
+    const crownGeo = createLayeredPetalCrownGeometry();
+    const crownColorArr = new Float32Array(heroCount * 3);
+    const crownMat = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      transparent: true,
+      alphaTest: 0.35,
+      uniforms: {
+        uMap: { value: petalTex },
+        uFogColor: grassUniforms.uFogColor,
+        uFogDensity: grassUniforms.uFogDensity
+      },
+      vertexShader: `
+        attribute vec3 aTint;
+        varying vec2 vUv;
+        varying vec3 vTint;
+        varying float vFogDepth;
+        void main() {
+          vUv = uv;
+          vTint = aTint;
+          vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+          vFogDepth = -mv.z;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform vec3 uFogColor;
+        uniform float uFogDensity;
+        varying vec2 vUv;
+        varying vec3 vTint;
+        varying float vFogDepth;
+        void main() {
+          vec4 tex = texture2D(uMap, vUv);
+          if (tex.a < 0.35) discard;
+          vec3 col = tex.rgb * mix(vec3(1.0), vTint * 1.15, 0.55);
+          // Warm backlit sunlit radiance at tips
+          col += vec3(0.16, 0.10, 0.0) * vUv.y;
+          float f = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
+          gl_FragColor = vec4(mix(col, uFogColor, clamp(f, 0.0, 1.0)), tex.a);
+        }
+      `
+    });
+    const heroCrowns = new THREE.InstancedMesh(crownGeo, crownMat, heroCount);
+
+    // Populate all hero sunflower parts synchronously
+    const headDummy = new THREE.Object3D();
+    for (let i = 0; i < heroCount; i++) {
+      const h = heroData[i];
+      // Stem
+      dummy.position.set(h.x, h.y, h.z);
+      dummy.rotation.set(0, h.yaw, 0);
+      dummy.scale.set(1, h.height, 1);
+      dummy.updateMatrix();
+      heroStems.setMatrixAt(i, dummy.matrix);
+      heroStemPhase[i] = h.phase;
+      heroStemH[i] = h.height;
+
+      // Two heart-shaped leaves mid-stem
+      for (let l = 0; l < 2; l++) {
+        const lh = h.y + h.height * (l === 0 ? 0.36 : 0.58);
+        dummy.position.set(h.x, lh, h.z);
+        dummy.rotation.set(l === 0 ? -0.95 : -1.05, h.yaw + (l === 0 ? 1.1 : -1.35), 0);
+        dummy.scale.setScalar(h.scale * (l === 0 ? 1.12 : 0.92));
+        dummy.updateMatrix();
+        heroLeaves.setMatrixAt(i * 2 + l, dummy.matrix);
+      }
+
+      // Initial static head matrices (animated identically each frame so heads stay pinned!)
+      headDummy.position.set(h.x, h.y + h.height, h.z);
+      headDummy.rotation.set(h.pitch, h.yaw, 0);
+      headDummy.scale.setScalar(h.scale);
+      headDummy.updateMatrix();
+      heroDiscs.setMatrixAt(i, headDummy.matrix);
+      heroCrowns.setMatrixAt(i, headDummy.matrix);
+      heroCalyx.setMatrixAt(i, headDummy.matrix);
+
+      crownColorArr[i * 3] = h.tint.r;
+      crownColorArr[i * 3 + 1] = h.tint.g;
+      crownColorArr[i * 3 + 2] = h.tint.b;
+    }
+    heroStems.geometry.setAttribute("aPhase", new THREE.InstancedBufferAttribute(heroStemPhase, 1));
+    heroStems.geometry.setAttribute("aHeight", new THREE.InstancedBufferAttribute(heroStemH, 1));
+    heroCrowns.geometry.setAttribute("aTint", new THREE.InstancedBufferAttribute(crownColorArr, 3));
+    scene.add(heroStems, heroLeaves, heroCalyx, heroDiscs, heroCrowns);
+
+    function updateHeroWind(timeSec) {
+      for (let i = 0; i < heroCount; i++) {
+        const h = heroData[i];
+        const swayX = Math.sin(timeSec * 1.1 + h.x * 0.18 + h.z * 0.14 + h.phase) * 0.14 * h.height;
+        const swayZ = Math.cos(timeSec * 0.95 + h.x * 0.15 + h.phase) * 0.09 * h.height;
+        headDummy.position.set(h.x + swayX, h.y + h.height, h.z + swayZ);
+        headDummy.rotation.set(h.pitch + swayZ * 0.12, h.yaw, -swayX * 0.14);
+        headDummy.scale.setScalar(h.scale);
+        headDummy.updateMatrix();
+        heroDiscs.setMatrixAt(i, headDummy.matrix);
+        heroCrowns.setMatrixAt(i, headDummy.matrix);
+        heroCalyx.setMatrixAt(i, headDummy.matrix);
+      }
+      heroDiscs.instanceMatrix.needsUpdate = true;
+      heroCrowns.instanceMatrix.needsUpdate = true;
+      heroCalyx.instanceMatrix.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 5. ENDLESS SEA OF DISTANT SUNFLOWERS (~2,800 spanning 85m radius)
+    // =========================================================================
+    const distCount = CONFIG.distantSunflowerCount;
+    const dStemGeo = new THREE.CylinderGeometry(0.03, 0.048, 1.0, 4, 1);
+    dStemGeo.translate(0, 0.5, 0);
+    const dStemMat = new THREE.MeshLambertMaterial({ color: 0x456026 });
+    const distStems = new THREE.InstancedMesh(dStemGeo, dStemMat, distCount);
+
+    const dHeadGeo = new THREE.PlaneGeometry(1.18, 1.18);
+    const dHeadMat = new THREE.MeshLambertMaterial({
+      map: distantHeadTex,
+      alphaTest: 0.45,
+      side: THREE.DoubleSide
+    });
+    const distHeads = new THREE.InstancedMesh(dHeadGeo, dHeadMat, distCount);
+
+    for (let i = 0; i < distCount; i++) {
+      const r = 6.5 + Math.pow(rand(), 0.62) * 78.0;
+      const a = rand() * Math.PI * 2;
+      const x = Math.cos(a) * r;
+      const z = -2.0 + Math.sin(a) * r;
+      const y = getGroundHeight(x, z);
+      const h = randRange(1.2, 2.3);
+      const sc = randRange(0.75, 1.38);
+
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, rand() * Math.PI, 0);
+      dummy.scale.set(1, h, 1);
+      dummy.updateMatrix();
+      distStems.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(x, y + h, z);
+      dummy.rotation.set(randRange(-0.55, 0.25), randRange(-0.7, 0.7), randRange(-0.2, 0.2));
+      dummy.scale.setScalar(sc);
+      dummy.updateMatrix();
+      distHeads.setMatrixAt(i, dummy.matrix);
+    }
+    scene.add(distStems, distHeads);
+
+    // =========================================================================
+    // 6. FLOATING SUNLIT GOLDEN POLLEN & BOKEH (450 particles)
+    // =========================================================================
+    const pollenGeo = new THREE.BufferGeometry();
+    const pPos = new Float32Array(CONFIG.pollenCount * 3);
+    const pSpeed = new Float32Array(CONFIG.pollenCount);
+    for (let i = 0; i < CONFIG.pollenCount; i++) {
+      pPos[i * 3] = randRange(-26, 26);
+      pPos[i * 3 + 1] = randRange(0.3, 12);
+      pPos[i * 3 + 2] = randRange(-28, 18);
+      pSpeed[i] = randRange(0.18, 0.55);
+    }
+    pollenGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+    const pollenMat = new THREE.PointsMaterial({
+      map: pollenTex,
+      size: 0.42,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const pollenPoints = new THREE.Points(pollenGeo, pollenMat);
+    scene.add(pollenPoints);
+
+    // =========================================================================
+    // UI STATE & CHOREOGRAPHY
+    // =========================================================================
+    let started = false;
+    let seqTime = 0;
+    let codeHiddenByUser = false;
+    let activeCodePhase = 0;
+    let typedChars = 0;
+
+    const startOverlay = document.getElementById("startOverlay");
+    const skyPoem = document.getElementById("skyPoem");
+    const finaleOverlay = document.getElementById("finaleOverlay");
+    const codeDock = document.getElementById("codeDock");
+    const codeBody = document.getElementById("codeBody");
+    const hud = document.getElementById("hud");
+
+    function startExperience() {
+      if (started) return;
+      started = true;
+      seqTime = 0;
+      activeCodePhase = 1;
+      typedChars = 0;
+      startOverlay.classList.add("hidden");
+      hud.classList.add("visible");
+      if (!codeHiddenByUser) codeDock.classList.add("visible");
+      startAudio();
+    }
+
+    function replayExperience() {
+      seqTime = 0;
+      activeCodePhase = 1;
+      typedChars = 0;
+      skyPoem.classList.remove("visible");
+      finaleOverlay.classList.remove("visible");
+      if (!codeHiddenByUser) codeDock.classList.add("visible");
+      startAudio();
+    }
+
+    startOverlay.addEventListener("click", startExperience);
+    startOverlay.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") startExperience();
+    });
+    document.getElementById("replayBtn").addEventListener("click", replayExperience);
+    document.getElementById("codeToggleBtn").addEventListener("click", () => {
+      codeHiddenByUser = !codeHiddenByUser;
+      codeDock.classList.toggle("visible", !codeHiddenByUser && seqTime < CONFIG.act3End);
+    });
+    document.getElementById("muteBtn").addEventListener("click", () => {
+      if (!audioAvailable) return;
+      audioMuted = !audioMuted;
+      try { audioEl.muted = audioMuted; } catch (_) {}
+      document.getElementById("audioIcon").textContent = audioMuted ? "✕" : "♫";
+    });
+
+    function handleResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const aspect = w / h;
+      camera.aspect = aspect;
+      // Slightly wider FOV on vertical mobile phones so bouquets and text never clip
+      camera.fov = aspect < 0.85 ? 58 : (aspect < 1.1 ? 52 : 46);
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener("resize", handleResize);
+    handleResize();
+
+    // Pre-allocated colors for dreamy morning -> warm amber-gold dusk shift
+    const zStart = new THREE.Color("#8fa3b0"), zEnd = new THREE.Color("#7f93a8");
+    const mStart = new THREE.Color("#dfc8b2"), mEnd = new THREE.Color("#d1a892");
+    const hStart = new THREE.Color("#eed7b9"), hEnd = new THREE.Color("#e9bd83");
+    const fStart = new THREE.Color("#e4d0b6"), fEnd = new THREE.Color("#e2bc8e");
+
+    const UP = new THREE.Vector3(0, 1, 0);
+    const forward = new THREE.Vector3(0, 0, -1);
+    const bouquetTarget = new THREE.Vector3(0, 1.95, -2.0);
+    const clock = new THREE.Clock();
+
+    // =========================================================================
+    // MAIN RENDER LOOP
+    // =========================================================================
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      grassUniforms.uTime.value = elapsed;
+      updateHeroWind(elapsed);
+
+      // Drift floating golden pollen gently
+      const pa = pollenGeo.attributes.position.array;
+      for (let i = 0; i < CONFIG.pollenCount; i++) {
+        pa[i * 3 + 1] += pSpeed[i] * dt;
+        pa[i * 3] += Math.sin(elapsed * 0.6 + i) * 0.12 * dt;
+        if (pa[i * 3 + 1] > 12.5) pa[i * 3 + 1] = 0.25;
+      }
+      pollenGeo.attributes.position.needsUpdate = true;
+
+      if (!started) {
+        // Act 0: Live swaying macro bouquet preview behind frameless start overlay
+        const ang = elapsed * 0.14;
+        camera.position.set(Math.sin(ang) * 4.8, 2.25 + Math.sin(elapsed * 0.4) * 0.12, 2.4 + Math.cos(ang) * 1.4);
+        camera.lookAt(0, 1.95, -2.0);
+      } else {
+        seqTime += dt;
+
+        // Warm sky subtly into amber-gold dusk toward the finale
+        const warmth = clamp((seqTime - 13.5) / 5.0, 0, 1);
+        skyUniforms.uWarmth.value = warmth;
+        skyUniforms.uZenith.value.lerpColors(zStart, zEnd, warmth);
+        skyUniforms.uMid.value.lerpColors(mStart, mEnd, warmth);
+        skyUniforms.uHorizon.value.lerpColors(hStart, hEnd, warmth);
+        fogColor.lerpColors(fStart, fEnd, warmth);
+        scene.fog.color.copy(fogColor);
+        grassUniforms.uFogColor.value.copy(fogColor);
+        pollenMat.opacity = 0.52 + 0.28 * warmth;
+
+        // ACT 1: Close-Up Hero Sunflower Bouquet (0.0 - 4.2s)
+        if (seqTime < CONFIG.act1End) {
+          const t = seqTime / CONFIG.act1End;
+          const ang = -0.35 + t * 0.95;
+          camera.position.set(
+            Math.sin(ang) * 4.15,
+            2.1 + Math.sin(t * Math.PI) * 0.25,
+            -2.0 + Math.cos(ang) * 4.15
+          );
+          camera.lookAt(bouquetTarget);
+
+          const shown = Math.floor(clamp((seqTime - 0.15) * 48, 0, CODE_ACT_1.length));
+          if (shown !== typedChars || activeCodePhase !== 1) {
+            activeCodePhase = 1;
+            typedChars = shown;
+            codeBody.innerHTML = highlightCode(CODE_ACT_1.slice(0, shown)) + '<span class="cursor"></span>';
+          }
+          skyPoem.classList.remove("visible");
+          finaleOverlay.classList.remove("visible");
+        }
+        // ACT 2: Pull Up Over the Endless Golden Sea (4.2 - 11.2s)
+        else if (seqTime < CONFIG.act2End) {
+          const u = easeInOutCubic((seqTime - CONFIG.act1End) / (CONFIG.act2End - CONFIG.act1End));
+          const x = Math.sin(u * 0.7) * 5.0;
+          const y = 2.2 + u * 19.5;
+          const z = 2.2 + u * 28.0;
+          camera.position.set(x, y, z);
+          camera.lookAt(0, 2.0 - u * 1.2, -16.0 - u * 10.0);
+
+          skyPoem.classList.add("visible");
+          const shown = Math.floor(clamp((seqTime - CONFIG.act1End - 0.25) * 46, 0, CODE_ACT_2.length));
+          if (shown !== typedChars || activeCodePhase !== 2) {
+            activeCodePhase = 2;
+            typedChars = shown;
+            codeBody.innerHTML = highlightCode(CODE_ACT_2.slice(0, shown)) + '<span class="cursor"></span>';
+          }
+        }
+        // ACT 3: Spiral Dive Back Into Eye-Level Sunflowers (11.2 - 17.0s)
+        else if (seqTime < CONFIG.act3End) {
+          const raw = (seqTime - CONFIG.act2End) / (CONFIG.act3End - CONFIG.act2End);
+          const k = 1.0 - easeInOutCubic(raw);
+          const angle = 1.35 * k * k;
+          const back = forward.clone().multiplyScalar(-30.0 * k).applyAxisAngle(UP, angle);
+          const walk = new THREE.Vector3(0, 1.95, 3.2 - (1 - k) * 0.8);
+          camera.position.copy(walk).add(back).setY(1.95 + 19.0 * k);
+          camera.lookAt(0, 2.2 + (1 - k) * 0.5, -14.0);
+
+          if (raw > 0.68) {
+            skyPoem.classList.remove("visible");
+          }
+          if (raw > 0.72) {
+            codeDock.classList.remove("visible");
+          }
+        }
+        // ACT 4: Golden-Hour Finale — "TE AMO RAIKA"
+        else {
+          const tFin = seqTime - CONFIG.act3End;
+          skyPoem.classList.remove("visible");
+          if (!codeHiddenByUser) codeDock.classList.remove("visible");
+          finaleOverlay.classList.add("visible");
+
+          const glideX = Math.sin(tFin * 0.14) * 2.2;
+          const glideY = 2.02 + Math.sin(tFin * 0.28) * 0.1;
+          camera.position.set(glideX, glideY, 3.4);
+          camera.lookAt(glideX * 0.35, 3.1, -14.0);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
